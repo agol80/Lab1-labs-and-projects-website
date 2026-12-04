@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Task Manager</title>
+
+    <style>
+        /*Main page styles (same base as my hobby showcase site, i plan to keep consistent formatting throughout all my sites)*/
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #222;
+        }
+
+        /*I wanted my buttons and form fields to use Arial like everything else*/
+        button,
+        input,
+        select,
+        textarea {
+            font-family: inherit;
+            font-size: 1em;
+        }
+
+        header {
+            background-color: rgb(59, 109, 179);
+            color: white;
+            text-align: center;
+            padding: 30px;
+            font-family: Georgia, serif;
+        }
+
+        header h1 {
+            margin: 0 0 10px 0;
+        }
+
+        header p {
+            margin: 0;
+        }
+
+        /*Navigation menu (links jump to sections on this page)*/
+        nav {
+            background-color: rgb(45, 83, 136);
+            text-align: center;
+            padding: 15px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin: 10px;
+        }
+
+        nav a:hover,
+        nav a:focus-visible {
+            color: gainsboro;
+        }
+
+        main {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        section {
+            margin-bottom: 30px;
+        }
+
+        footer {
+            background-color: rgb(45, 83, 136);
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        /*Summary dashboard boxes (flex grid like my hobby boxes)*/
+        .summary-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .summary-item {
+            flex: 1 1 150px;
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            box-sizing: border-box;
+            transition: transform 0.3s ease;
+        }
+
+        .summary-item:hover {
+            transform: scale(1.03);
+        }
+
+        .summary-number {
+            display: block;
+            font-size: 2em;
+            font-weight: bold;
+            color: rgb(45, 83, 136);
+        }
+
+        .summary-label {
+            display: block;
+            margin-top: 5px;
+        }
+
+        /*overdue count is red so it stands out*/
+        .summary-item.overdue .summary-number {
+            color: rgb(180, 40, 40);
+        }
+
+        /*Add / edit task form*/
+        form {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        form label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        /*little note for required fields so users know*/
+        .required {
+            color: rgb(180, 40, 40);
+        }
+
+        form input,
+        form textarea,
+        form select {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+
+        form textarea {
+            height: 120px;
+        }
+
+        /*puts due date, priority, category and status side by side*/
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .form-field {
+            flex: 1 1 200px;
+        }
+
+        /*Buttons*/
+        button {
+            background-color: rgb(45, 83, 136);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 1em;
+        }
+
+        button:hover,
+        button:focus-visible {
+            background-color: rgb(59, 109, 179);
+        }
+
+        /*gray button for cancel / clear*/
+        .secondary-btn {
+            background-color: gray;
+        }
+
+        .secondary-btn:hover,
+        .secondary-btn:focus-visible {
+            background-color: darkgray;
+        }
+
+        /*red button for delete*/
+        .delete-btn {
+            background-color: rgb(180, 40, 40);
+        }
+
+        .delete-btn:hover,
+        .delete-btn:focus-visible {
+            background-color: rgb(210, 70, 70);
+        }
+
+        /*green button for marking complete*/
+        .complete-btn {
+            background-color: rgb(40, 130, 70);
+        }
+
+        .complete-btn:hover,
+        .complete-btn:focus-visible {
+            background-color: rgb(60, 160, 90);
+        }
+
+        .button-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /*Feedback messages (JS will show/hide these later)*/
+        .message {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .message.success {
+            background-color: rgb(220, 240, 225);
+            color: rgb(30, 100, 50);
+            border-left: 6px solid rgb(40, 130, 70);
+        }
+
+        .message.error {
+            background-color: rgb(248, 222, 222);
+            color: rgb(140, 30, 30);
+            border-left: 6px solid rgb(180, 40, 40);
+        }
+
+        /*Search and filter bar*/
+        .filter-bar {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: flex-end;
+        }
+
+        .filter-bar div {
+            flex: 1 1 150px;
+        }
+
+        /*search box gets more room*/
+        .filter-bar .search-field {
+            flex: 2 1 250px;
+        }
+
+        .filter-bar label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .filter-bar input,
+        .filter-bar select {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+            font-size: 1em;
+        }
+
+        /*Task cards (decided to do flex grid like my model kit gallery since it's the most visually appealing IMO)*/
+        .task-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .task-card {
+            flex: 1 1 280px;
+            max-width: 320px;
+            background-color: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-sizing: border-box;
+            border-left: 8px solid gray;
+            transition: transform 0.3s ease;
+        }
+
+        .task-card:hover,
+        .task-card:focus-within {
+            transform: scale(1.03);
+        }
+
+        /*color coding based on priority on the left edge of each card*/
+        .task-card.high {
+            border-left-color: rgb(180, 40, 40);
+        }
+
+        .task-card.medium {
+            border-left-color: rgb(220, 150, 30);
+        }
+
+        .task-card.low {
+            border-left-color: rgb(40, 130, 70);
+        }
+
+        /*completed tasks fade out and get crossed off*/
+        .task-card.completed {
+            opacity: 0.6;
+        }
+
+        .task-card.completed h3 {
+            text-decoration: line-through;
+        }
+
+        .task-card h3 {
+            margin-top: 0;
+            margin-bottom: 5px;
+        }
+
+        .task-desc {
+            margin-top: 0;
+            line-height: 1.5;
+        }
+
+        .task-details {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 15px 0;
+        }
+
+        .task-details li {
+            margin-bottom: 5px;
+        }
+
+        /*small labels for priority and status*/
+        .tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            background-color: gainsboro;
+            margin-right: 5px;
+            margin-bottom: 10px;
+        }
+
+        .tag.high {
+            background-color: rgb(248, 222, 222);
+        }
+
+        .tag.medium {
+            background-color: rgb(252, 238, 210);
+        }
+
+        .tag.low {
+            background-color: rgb(220, 240, 225);
+        }
+
+        /*smaller buttons on the cards*/
+        .task-card button {
+            padding: 6px 12px;
+            font-size: 0.9em;
+        }
+
+        /*shows when theres no tasks or nothing matches the search*/
+        .empty-message {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            color: gray;
+        }
+
+        /*Smaller screens*/
+        @media (max-width: 600px) {
+            .task-card {
+                max-width: 100%;
+            }
+
+            .summary-item,
+            .form-field,
+            .filter-bar div {
+                flex-basis: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!--header-->
+    <header>
+        <h1>Your Task Manager</h1>
+        <p>Keep track of school, work, and everything in between</p>
+    </header>
+
+    <!--nav bar (jumps to each section of the page)-->
+    <nav>
+        <a href="#summary">Summary</a>
+        <a href="#add-task">Add Task</a>
+        <a href="#search">Search</a>
+        <a href="#tasks">My Tasks</a>
+    </nav>
+
+    <main>
+        <!--summary dashboard (numbers will be calculated by JS later)
+
+        Changed summary numbers to 0 so they start empty for JS (12/1/26)-->
+        <section id="summary">
+            <h2>Workload Summary</h2>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <span class="summary-number" id="total-count">0</span>
+                    <span class="summary-label">Total Tasks</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-number" id="pending-count">0</span>
+                    <span class="summary-label">Pending</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-number" id="completed-count">0</span>
+                    <span class="summary-label">Completed</span>
+                </div>
+                <div class="summary-item overdue">
+                    <span class="summary-number" id="overdue-count">0</span>
+                    <span class="summary-label">Overdue</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-number" id="percent-complete">0%</span>
+                    <span class="summary-label">Complete</span>
+                </div>
+            </div>
+        </section>
+
+        <!--add / edit task form-->
+        <section id="add-task">
+            <!--heading text will change to "Edit Task" when editing-->
+            <h2 id="form-heading">Add a Task</h2>
+
+            <!--feedback messages, role is for screen readers (examples for styling, JS is gonna control these)
+            
+            removed sample feedback messages since thyell be added w/ JS(12/1/26)
+            
+            Start as hidden with "style=display: none;"(12/3/26)-->
+            <div class="message success" id="success-message" role="status" style="display: none;">
+                Task added successfully!
+            </div>
+            <div class="message error" id="error-message" role="alert" style="display: none;">
+                Please fill in all required fields.
+            </div>
+            <!--added novalidate so my messages actually show (turns off the browsers pop up warnings, had to research this) 12/4/26-->
+
+            <form id="task-form" novalidate>
+                <!--hidden field to hold the firestore id of the task being edited-->
+                <input type="hidden" id="task-id">
+
+                <label for="task-title">Title <span class="required">*</span></label>
+                <input type="text" id="task-title" name="title" placeholder="ex. Finish Lab 12" required>
+
+                <label for="task-desc">Description (optional)</label>
+                <textarea id="task-desc" name="desc" placeholder="Any extra details about the task"></textarea>
+
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="task-due">Due Date <span class="required">*</span></label>
+                        <input type="date" id="task-due" name="dueDate" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="task-priority">Priority <span class="required">*</span></label>
+                        <select id="task-priority" name="priority" required>
+                            <option value="">Choose a priority</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="task-category">Category <span class="required">*</span></label>
+                        <select id="task-category" name="category" required>
+                            <option value="">Choose a category</option>
+                            <option value="school">School</option>
+                            <option value="work">Work</option>
+                            <option value="extracurricular">Extracurricular</option>
+                            <option value="personal">Personal</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="task-status">Status <span class="required">*</span></label>
+                        <select id="task-status" name="status" required>
+                            <option value="not started">Not Started</option>
+                            <option value="in progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="button-row">
+                    <button type="submit" id="save-btn">Save Task</button>
+                    <!--only needed while editing (JS will hide it otherwise)
+
+                    starts hidden (12/2/26)-->
+                    <button type="button" class="secondary-btn" id="cancel-edit-btn" style="display: none;">Cancel Edit</button>
+                </div>
+            </form>
+        </section>
+
+        <!--search and filters-->
+        <section id="search">
+            <h2>Search and Filter</h2>
+            <div class="filter-bar">
+                <div class="search-field">
+                    <label for="search-input">Search</label>
+                    <input type="search" id="search-input" placeholder="Search by title or description">
+                </div>
+
+                <div>
+                    <label for="filter-status">Status</label>
+                    <select id="filter-status">
+                        <option value="all">All</option>
+                        <option value="not started">Not Started</option>
+                        <option value="in progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="filter-priority">Priority</label>
+                    <select id="filter-priority">
+                        <option value="all">All</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="filter-category">Category</label>
+                    <select id="filter-category">
+                        <option value="all">All</option>
+                        <option value="school">School</option>
+                        <option value="work">Work</option>
+                        <option value="extracurricular">Extracurricular</option>
+                        <option value="personal">Personal</option>
+                    </select>
+                </div>
+
+                <button type="button" class="secondary-btn" id="clear-filters-btn">Clear</button>
+            </div>
+        </section>
+
+        <!--task list-->
+        <section id="tasks">
+            <h2>My Tasks</h2>
+
+            <!--placeholder cards so i can show the styling. once JS and firestore are added this div is going to bbe emptied and filled with cards that are created from the database
+            
+            removed placeholder cards (12/1/26)-->
+            <div class="task-grid" id="task-list">
+
+                
+
+            </div>
+
+            <!--shown by JS when theres no tasks or no search results-->
+            <p class="empty-message" id="empty-message" style="display: none;">No tasks found. Add one above to get started!</p>
+        </section>
+    </main>
+
+    <footer>Alex Goldberg (2026)</footer>
+
+    <!--firebase libraries, added app first then added firestore (copied directly from slides) (12/1/26)-->
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
+    <!--Separating out script into sections to make it easier to find things (for my sanity's sake) (12/1/26)-->
+    
+    <script>
+        //<< 1: Firebase setup (12/1/26)>>
+        //copied from firbase
+        // Your web app's Firebase configuration
+        // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+        const firebaseConfig = {
+        apiKey: "AIzaSyAWjgBv93RF2Ybfu8dtB9t3lyNcjmIkKpo",
+        authDomain: "taskmanager-f1b70.firebaseapp.com",
+        projectId: "taskmanager-f1b70",
+        storageBucket: "taskmanager-f1b70.firebasestorage.app",
+        messagingSenderId: "916764440248",
+        appId: "1:916764440248:web:b1b08364ca9a7ebfc4264d",
+        measurementId: "G-D97ZL6K99P"
+        };
+        //connects the page to my firebase project (taskmanager) then gets the database
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+
+        //<< 2: Getting html elements (12/1/26)>>
+        //form elements
+        const taskForm = document.getElementById("task-form");
+        const formHeading = document.getElementById("form-heading");
+        const taskIdInput = document.getElementById("task-id");
+        const titleInput = document.getElementById("task-title");
+        const descInput = document.getElementById("task-desc");
+        const dueInput = document.getElementById("task-due");
+        const priorityInput = document.getElementById("task-priority");
+        const categoryInput = document.getElementById("task-category");
+        const statusInput = document.getElementById("task-status");
+        const saveBtn = document.getElementById("save-btn");
+        const cancelEditBtn = document.getElementById("cancel-edit-btn");
+
+        //message elements
+        const successMessage = document.getElementById("success-message");
+        const errorMessage = document.getElementById("error-message");
+
+        //search and filter elements
+        const searchInput = document.getElementById("search-input");
+        const filterStatus = document.getElementById("filter-status");
+        const filterPriority = document.getElementById("filter-priority");
+        const filterCategory = document.getElementById("filter-category");
+        const clearFiltersBtn = document.getElementById("clear-filters-btn");
+
+        //task list elements
+        const taskList = document.getElementById("task-list");
+        const emptyMessage = document.getElementById("empty-message");
+
+        //summary number elements
+        const totalCount = document.getElementById("total-count");
+        const pendingCount = document.getElementById("pending-count");
+        const completedCount = document.getElementById("completed-count");
+        const overdueCount = document.getElementById("overdue-count");
+        const percentComplete = document.getElementById("percent-complete");
+
+
+        //<<3: Variables >> (12/1/26)
+        //tasks object array holds all my tasks loaded from firestore
+        let tasks = [];
+
+        //reformats saved values for a more professional look on the cards (12/3/26)
+        const labels = {
+            "low": "Low",
+            "medium": "Medium",
+            "high": "High",
+            "school": "School",
+            "work": "Work",
+            "extracurricular": "Extracurricular",
+            "personal": "Personal",
+            "not started": "Not Started",
+            "in progress": "In Progress",
+            "completed": "Completed"
+        };
+
+
+        //<< 4: Feedback messages>> (12/1/26)
+        //function to show the success message (hides error, sh0ws success)
+        function showSuccess(text) {
+            errorMessage.style.display = "none";
+            successMessage.textContent = text;
+            successMessage.style.display = "block";
+        }
+        //function to show error message (hides success, shows error)
+        function showError(text) {
+            successMessage.style.display = "none";
+            errorMessage.textContent = text;
+            errorMessage.style.display = "block";
+        }
+        //func to hide the messages (hides both)
+        function hideMessages() {
+            successMessage.style.display = "none";
+            errorMessage.style.display = "none";
+        }
+
+
+    //<< 5: load tasks from firestore (gets documents from tasks collection ,adds id, fills in tasks array) (12/2/26)
+    async function loadTasks() {
+        try {
+            const snapshot = await db.collection("tasks").get();
+            //empties the tasks array and fills it with each doc from collection
+            tasks = [];
+            snapshot.forEach(doc => {
+                const task = doc.data();
+                task.id = doc.id; //keep id for edit/delete 
+                tasks.push(task);
+
+            });
+            //sorts by soonest date (if else to check)
+            tasks.sort((a, b) => {
+                if (a.dueDate < b.dueDate) {
+                    return -1;
+                } else {
+                    return 1;
+                }
+            });
+
+            displayTasks();
+            updateSummary();
+        } catch (error) {
+            //error message for me if it screws up
+            console.log(error);
+            showError("Couldnt load tasks, check firebase setup.");
+        }
+    }
+
+    //<< 6: search and filter >> (12/2/26)
+    //function returns only the tasks that match the search and the dropdown values
+    function getFilteredTasks() {
+        //searches input text, conv to lowercase so search can find it regardless of case, trim to remove any whitespace
+        const searchText = searchInput.value.trim().toLowerCase();
+        return tasks.filter(task => {
+            const title = task.title.toLowerCase();
+            const desc = task.desc.toLowerCase();
+            //checks if text is in title or desc, matches if it is
+            if (searchText !== "" && !title.includes(searchText) && !desc.includes(searchText)) {
+                return false;
+            }
+            if (filterStatus.value !== "all" && task.status !== filterStatus.value) {
+            return false;
+            }
+            if (filterPriority.value !== "all" && task.priority !== filterPriority.value) {
+                return false;
+            }
+            if (filterCategory.value !== "all" && task.category !== filterCategory.value) {
+                return false;
+            }
+            return true;
+        });
+    }
+
+    //<< 7: display task cards >> (12/2/26 - 12/3/26)
+    function displayTasks() {
+        //remove old
+        taskList.textContent = "";
+        const filteredTasks = getFilteredTasks();
+        //Show 'empty' message if theres nothing to show
+        if (filteredTasks.length === 0) {
+            emptyMessage.style.display = "block";
+        } else {
+            emptyMessage.style.display = "none";
+        }
+        // populates tasklist
+        for  (const task of filteredTasks) {
+            taskList.appendChild(createTaskCard(task));
+        }
+    }
+    //makes one card per task
+    function createTaskCard(task) {
+        const card = document.createElement("article");
+        //adding task priority here makes color coding easier
+        card.className = "task-card " + task.priority;
+        if (task.status === "completed") {
+            card.className += " completed";
+        }
+
+        //Header for the card
+        const title = document.createElement("h3");
+        title.textContent = task.title;
+        card.appendChild(title);
+        //color coding based on priority
+        const priorityTag = document.createElement("span");
+        priorityTag.className = "tag " + task.priority;
+        priorityTag.textContent = labels[task.priority];
+        card.appendChild(priorityTag);
+
+        //status tag added 
+        const statusTag = document.createElement("span");
+        statusTag.className = "tag";
+        statusTag.textContent = labels[task.status];
+        card.appendChild(statusTag);
+
+        // description is optional so it only adds it if one is entered, adds in paragraph format (not blank)
+        if (task.desc !== "") {
+            const desc = document.createElement("p");
+            desc.className = "task-desc";
+            desc.textContent = task.desc;
+            card.appendChild(desc);
+        }
+        //adds in details the user provides for the task
+        const details = document.createElement("ul");
+        details.className = "task-details";
+
+        //due date of task
+        const dueItem = document.createElement("li");
+        dueItem.textContent = "Due: " + formatDate(task.dueDate);
+        //checks if task is overdue, adds overdue if it is
+        if (isOverdue(task)) {
+            dueItem.textContent += " (Overdue)";
+        }
+        details.appendChild(dueItem);
+
+        //adds category of the task
+        const categoryItem = document.createElement("li");
+        categoryItem.textContent = "Category: " + labels[task.category];
+        details.appendChild(categoryItem);
+        card.appendChild(details);
+        // sets up button row
+        const buttonRow = document.createElement("div");
+        buttonRow.className = "button-row";
+        //adds the complete button to the task card
+        const completeBtn = document.createElement("button");
+        completeBtn.type = "button";
+        if (task.status === "completed") {
+            //adds a button to reopen the task if its completed
+            completeBtn.textContent = "Reopen";
+            completeBtn.className = "secondary-btn";
+        } else {
+            completeBtn.textContent = "Mark Complete";
+            completeBtn.className = "complete-btn";
+        }
+        completeBtn.addEventListener("click", () => toggleComplete(task));
+        //adds to the button row
+        buttonRow.appendChild(completeBtn);
+        //adds edit button
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.textContent = "Edit";
+        //lets user edit the task using startEdit function (yet to be added)
+        editBtn.addEventListener("click", () => startEdit(task));
+        buttonRow.appendChild(editBtn);
+        //adds delete button 
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "delete-btn";
+        deleteBtn.textContent = "Delete";
+        //lets user delete the task with the deleteTask Function (yet to be added)
+        deleteBtn.addEventListener("click", () => deleteTask(task));
+        buttonRow.appendChild(deleteBtn);
+        card.appendChild(buttonRow);
+        return card;
+    }
+
+    //<<8: summary dashboard (12/3/26)>>
+    function updateSummary() {
+        const total = tasks.length;
+        const completed = tasks.filter(task => task.status === "completed").length;
+        const pending = total - completed;
+        const overdue = tasks.filter(task => isOverdue(task)).length;
+        //resets percent before calculating
+        let percent = 0;
+        //ensures it doesnt divide by zero (guess how i figured out i needed that)
+        if (total > 0) {
+            percent = Math.round((completed / total) * 100);
+        }
+
+        totalCount.textContent = total;
+        pendingCount.textContent = pending;
+        completedCount.textContent = completed;
+        overdueCount.textContent = overdue;
+        percentComplete.textContent = percent + "%";
+    }
+
+    //<< 9: form validation >> (12/3/26)
+    //returns "" if there is no error or specific error message if there is one
+    function validateForm() {
+        //checks if title is empty
+        if (titleInput.value.trim() === "") {
+            return "Please enter a title.";
+        }
+        //checks if due date is empty
+        if (dueInput.value === "") {
+            return "Please choose a due date.";
+        }
+        //checks if priority is empty
+        if (priorityInput.value === "") {
+            return "Please choose a priority.";
+        }
+        //checks if category is empty 
+        if (categoryInput.value === "") {
+            return "Please choose a category.";
+        }
+        //if no errors, returns nothing (empty string)
+        return "";
+    }
+
+    //<< 10: Add and Update tasks (form submission) (12/3/26)>>
+    taskForm.addEventListener("submit", async function(event) {
+        // stop the page from reloading when the form is submitted
+        event.preventDefault();
+
+        //calls prev function to show the user what theyre missing
+        const problem = validateForm();
+        if (problem !== "") {
+            showError(problem);
+            return;
+        }
+
+        //task object that gets saved to firestore
+        const taskData = {
+            title: titleInput.value.trim(),
+            desc: descInput.value.trim(),
+            dueDate: dueInput.value,
+            priority: priorityInput.value,
+            category: categoryInput.value,
+            status: statusInput.value
+        };
+
+        // disables the button while saving so the form can't be submitted twice
+        saveBtn.disabled = true;
+
+        try {
+            if (taskIdInput.value === "") {
+                //no id means its a new task
+                taskData.createdAt = new Date();
+                await db.collection("tasks").add(taskData);
+                showSuccess("Task added successfully!");
+            } else {
+                //id means its editing an existing task
+                await db.collection("tasks").doc(taskIdInput.value).update(taskData);
+                showSuccess("Task updated successfully!");
+            }
+            //clears form after submission
+            resetForm();
+            await loadTasks();
+        } catch (error) {
+            console.log(error);
+            showError("Something went wrong while saving. Please try again.");
+        }
+
+        //Reenables the save button afte rthe form gets submitted and cleared
+        saveBtn.disabled = false;
+    });
+
+    //<<11: editing mode (12/3/26)
+    // puts task's info into form so it can be changed
+    function startEdit(task) {
+        taskIdInput.value = task.id;
+        titleInput.value = task.title;
+        descInput.value = task.desc;
+        dueInput.value = task.dueDate;
+        priorityInput.value = task.priority;
+        categoryInput.value = task.category;
+        statusInput.value = task.status;
+
+        formHeading.textContent = "Edit Task";
+        saveBtn.textContent = "Update Task";
+        cancelEditBtn.style.display = "inline-block";
+        hideMessages();
+
+        // scrolls up to the form (had to look this up, pretty cool function) (12/4/26)
+        formHeading.scrollIntoView();
+    }
+
+    // clears form and goes back to "add" mode
+    function resetForm() {
+        taskForm.reset();
+        taskIdInput.value = "";
+        formHeading.textContent = "Add a Task";
+        saveBtn.textContent = "Save Task";
+        cancelEditBtn.style.display = "none";
+    }
+
+    //resets form after cancelling
+    cancelEditBtn.addEventListener("click", function() {
+        resetForm();
+        hideMessages();
+    });
+
+    //<<12: mark complete/reopen>> (12/4/26)
+    async function toggleComplete(task) {
+        let newStatus = "completed";
+        //lets user set task as not started
+        if (task.status === "completed") {
+            newStatus = "not started";
+        }
+
+        try {
+            //updates status
+            await db.collection("tasks").doc(task.id).update({ status: newStatus });
+            await loadTasks();
+        } catch (error) {
+            console.log(error);
+            showError("Could not update the task, please try again.");
+        }
+    }
+
+    //<<13: delete task>> (12/4/26)
+    async function deleteTask(task) {
+        //ask first since deleting cant be undone
+        const sure = confirm("Delete \"" + task.title + "\"? This can't be undone.");
+        if (!sure) {
+            return;
+        }
+
+        try {
+            await db.collection("tasks").doc(task.id).delete();
+
+            //clear the form if the deleted task was open in it
+            if (taskIdInput.value === task.id) {
+                resetForm();
+            }
+
+            showSuccess("Task deleted.");
+            await loadTasks();
+        } catch (error) {
+            console.log(error);
+            showError("Could not delete the task, please try again.");
+        }
+    }
+    //<<14: search and filter liisteners (12/4/26)
+    //redraw the cards whenever the search or a filter changes
+    searchInput.addEventListener("input", displayTasks);
+    filterStatus.addEventListener("change", displayTasks);
+    filterPriority.addEventListener("change", displayTasks);
+    filterCategory.addEventListener("change", displayTasks);
+
+    //resets search box and filters when button is clicked
+    clearFiltersBtn.addEventListener("click", function() {
+        searchInput.value = "";
+        filterStatus.value = "all";
+        filterPriority.value = "all";
+        filterCategory.value = "all";
+        displayTasks();
+    });
+
+    //<<15: reformats dates from firestore for the cards and makes isOverdue function
+    //i.e. 2026-12-04 becomes 12/04/2026
+    function formatDate(dateText) {
+        const parts = dateText.split("-");
+        return parts[1] + "/" + parts[2] + "/" + parts[0];
+    }
+
+    // a task is overdue if it isn't completed and the end of its due date has passed
+    function isOverdue(task) {
+        //ran into issue where it kept saying tasks were overdue, turns out to be a timezone bug fixed by adding T23:59:59 since that makes it set the date at the last second of that day for the due date based on your local timezone 
+        //https://stackoverflow.com/questions/55018698/if-i-look-at-my-watch-at-t2359590100-what-should-i-expect-to-see
+        const endOfDueDate = new Date(task.dueDate + "T23:59:59");
+        return task.status !== "completed" && endOfDueDate < new Date();
+    }
+
+    
+    
+    //start the app
+    loadTasks();
+    </script>
+</body>
+</html>
