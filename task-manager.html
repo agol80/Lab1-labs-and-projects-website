@@ -364,6 +364,27 @@
             color: gray;
         }
 
+        /*Login screen (12/10/26), same spacing as main*/
+        .login-page {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .login-box {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .login-box h2 {
+            text-align: center;
+        }
+
+        /*centers the log out button at the bottom of the page*/
+        .logout-area {
+            text-align: center;
+        }
+
         /*Smaller screens*/
         @media (max-width: 600px) {
             .task-card {
@@ -385,15 +406,42 @@
         <p>Keep track of school, work, and everything in between</p>
     </header>
 
-    <!--nav bar (jumps to each section of the page)-->
-    <nav>
+    <!--login screen, JS shows it when nobody is logged in (12/10/26)-->
+    <div class="login-page" id="login-section" style="display: none;">
+        <section class="login-box">
+            <h2>Log In</h2>
+
+            <!--error message for login / sign up problems-->
+            <div class="message error" id="login-message" role="alert" style="display: none;"></div>
+
+            <form id="login-form" novalidate>
+                <label for="login-email">Email</label>
+                <input type="email" id="login-email" autocomplete="email" required>
+
+                <!--type password hides the characters-->
+                <label for="login-password">Password</label>
+                <input type="password" id="login-password" autocomplete="current-password" required>
+
+                <div class="button-row">
+                    <button type="submit" id="login-btn">Log In</button>
+                    <button type="button" class="secondary-btn" id="signup-btn">Create Account</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <!--nav bar (jumps to each section of the page), hidden until logged in-->
+    <nav id="app-nav" style="display: none;">
         <a href="#summary">Summary</a>
         <a href="#add-task">Add Task</a>
         <a href="#search">Search</a>
         <a href="#tasks">My Tasks</a>
+        <!--shows who is logged in, clicking it jumps to the log out button like the other nav links (12/10/26)-->
+        <a href="#logout-area" id="user-email" title="Go to Log Out"></a>
     </nav>
 
-    <main>
+    <!--the task manager itself, hidden until logged in-->
+    <main id="app-section" style="display: none;">
         <!--summary dashboard (numbers will be calculated by JS later)
 
         Changed summary numbers to 0 so they start empty for JS (12/1/26)-->
@@ -428,7 +476,7 @@
             <!--heading text will change to "Edit Task" when editing-->
             <h2 id="form-heading">Add a Task</h2>
 
-            <!--feedback messages, role is for screen readers (examples for styling, JS is gonna control these)
+            <!--feedback messages, (examples for styling, JS is gonna control these)
             
             removed sample feedback messages since thyell be added w/ JS(12/1/26)
             
@@ -442,14 +490,14 @@
             <!--added novalidate so my messages actually show (turns off the browsers pop up warnings, had to research this) 12/4/26-->
 
             <form id="task-form" novalidate>
-                <!--hidden field to hold the firestore id of the task being edited-->
+                <!--hidden field to hold the firestore id of the task being edited (recommended by ai to keep hidden)  -->
                 <input type="hidden" id="task-id">
 
                 <label for="task-title">Title <span class="required">*</span></label>
-                <input type="text" id="task-title" name="title" placeholder="ex. Finish Lab 12" required>
+                <input type="text" id="task-title" name="title" placeholder="ex. Finish Lab 12" maxlength="200" required>
 
                 <label for="task-desc">Description (optional)</label>
-                <textarea id="task-desc" name="desc" placeholder="Any extra details about the task"></textarea>
+                <textarea id="task-desc" name="desc" placeholder="Any extra details about the task" maxlength="1000"></textarea>
 
                 <div class="form-row">
                     <div class="form-field">
@@ -558,6 +606,11 @@
             <!--shown by JS when theres no tasks or no search results-->
             <p class="empty-message" id="empty-message" style="display: none;">No tasks found. Add one above to get started!</p>
         </section>
+
+        <!--log out button at the bottom of the page, hides with the rest of main when logged out (12/10/26)-->
+        <div class="logout-area" id="logout-area">
+            <button type="button" class="secondary-btn" id="logout-btn">Log Out</button>
+        </div>
     </main>
 
     <footer>Alex Goldberg (2026)</footer>
@@ -565,6 +618,8 @@
     <!--firebase libraries, added app first then added firestore (copied directly from slides) (12/1/26)-->
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+    <!--authentication library for login (from the security slides) (12/10/26)-->
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 
     <!--Separating out script into sections to make it easier to find things (for my sanity's sake) (12/1/26)-->
     
@@ -585,6 +640,8 @@
         //connects the page to my firebase project (taskmanager) then gets the database
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
+        //connects to authentication for login (12/10/26)
+        const auth = firebase.auth();
 
 
         //<< 2: Getting html elements (12/1/26)>>
@@ -623,10 +680,27 @@
         const overdueCount = document.getElementById("overdue-count");
         const percentComplete = document.getElementById("percent-complete");
 
+        //login elements (12/10/26)
+        const loginSection = document.getElementById("login-section");
+        const loginForm = document.getElementById("login-form");
+        const loginEmail = document.getElementById("login-email");
+        const loginPassword = document.getElementById("login-password");
+        const loginMessage = document.getElementById("login-message");
+        const signupBtn = document.getElementById("signup-btn");
+
+        //app elements that only show once logged in (12/10/26)
+        const appNav = document.getElementById("app-nav");
+        const appSection = document.getElementById("app-section");
+        const userEmail = document.getElementById("user-email");
+        const logoutBtn = document.getElementById("logout-btn");
+
 
         //<<3: Variables >> (12/1/26)
         //tasks object array holds all my tasks loaded from firestore
         let tasks = [];
+
+        //the user who is logged in (null when nobody is) (12/10/26)
+        let currentUser = null;
 
         //reformats saved values for a more professional look on the cards (12/3/26)
         const labels = {
@@ -666,7 +740,10 @@
     //<< 5: load tasks from firestore (gets documents from tasks collection ,adds id, fills in tasks array) (12/2/26)
     async function loadTasks() {
         try {
-            const snapshot = await db.collection("tasks").get();
+            //only gets the tasks that belong to the logged in user (12/10/26)
+            const snapshot = await db.collection("tasks")
+                .where("userId", "==", currentUser.uid)
+                .get();
             //empties the tasks array and fills it with each doc from collection
             tasks = [];
             snapshot.forEach(doc => {
@@ -892,6 +969,8 @@
             if (taskIdInput.value === "") {
                 //no id means its a new task
                 taskData.createdAt = new Date();
+                //saves the user's UID on the task so it belongs to them (12/10/26)
+                taskData.userId = currentUser.uid;
                 await db.collection("tasks").add(taskData);
                 showSuccess("Task added successfully!");
             } else {
@@ -1012,16 +1091,74 @@
 
     // a task is overdue if it isn't completed and the end of its due date has passed
     function isOverdue(task) {
-        //ran into issue where it kept saying tasks were overdue, turns out to be a timezone bug fixed by adding T23:59:59 since that makes it set the date at the last second of that day for the due date based on your local timezone 
-        //https://stackoverflow.com/questions/55018698/if-i-look-at-my-watch-at-t2359590100-what-should-i-expect-to-see
         const endOfDueDate = new Date(task.dueDate + "T23:59:59");
         return task.status !== "completed" && endOfDueDate < new Date();
     }
 
-    
-    
-    //start the app
-    loadTasks();
+    //<<16: login, sign up and log out (12/10/26)>>
+    //shows a login error 
+    function showLoginError(text) {
+        loginMessage.textContent = text;
+        loginMessage.style.display = "block";
+    }
+
+    //log in with an existing account
+    loginForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        try {
+            await auth.signInWithEmailAndPassword(loginEmail.value.trim(), loginPassword.value);
+        } catch (error) {
+            console.log(error);
+            showLoginError("Login failed. Check your details.");
+        }
+    });
+
+    //create a new account (logs the new user in automatically)
+    signupBtn.addEventListener("click", async function() {
+        if (loginEmail.value.trim() === "" || loginPassword.value.length < 6) {
+            showLoginError("Enter an email and a password with at least 6 characters.");
+            return;
+        }
+        try {
+            await auth.createUserWithEmailAndPassword(loginEmail.value.trim(), loginPassword.value);
+        } catch (error) {
+            console.log(error);
+            showLoginError("Could not create an account. The email may already be in use or isn't valid.");
+        }
+    });
+
+    //log out
+    logoutBtn.addEventListener("click", function() {
+        auth.signOut();
+    });
+
+
+    //<<17: start the app when the login is known (12/10/26)>>
+    //runs when the page loads and every time somebody logs in or out
+    auth.onAuthStateChanged(function(user) {
+        if (user === null) {
+            //nobody logged in neans itll clear everything and show the login screen
+            currentUser = null;
+            tasks = [];
+            taskList.textContent = "";
+            updateSummary();
+            resetForm();
+            hideMessages();
+            appNav.style.display = "none";
+            appSection.style.display = "none";
+            loginSection.style.display = "block";
+        } else {
+            //logged in, means itll show the app and load this users tasks
+            currentUser = user;
+            userEmail.textContent = user.email;
+            loginForm.reset();
+            loginMessage.style.display = "none";
+            loginSection.style.display = "none";
+            appNav.style.display = "block";
+            appSection.style.display = "block";
+            loadTasks();
+        }
+    });
     </script>
 </body>
 </html>
